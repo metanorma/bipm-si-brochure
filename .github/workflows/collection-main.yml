@@ -1,0 +1,59 @@
+# Builds the SI Brochure 3.01 collection against metanorma, metanorma-bipm and
+# metanorma-cli main, to catch collection regressions before a release.
+# Hand-written (not Cimas-generated); docker.yml covers the released image.
+name: collection-main
+
+on:
+  # Temporary: one run on the PR, removed before merge.
+  pull_request:
+    paths: [.github/workflows/collection-main.yml]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/ci/Gemfile.main
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxml2-dev libxslt1-dev libffi-dev graphviz
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Build SI Brochure collection
+        run: |
+          bundle exec metanorma collection --agree-to-terms \
+            sources/si-brochure/3.01/collection.yml
+
+      - name: Check expected outputs
+        run: |
+          status=0
+          for f in index.html si-brochure-en.html si-brochure-fr.html; do
+            if [ -z "$(find . -type f -name "$f" -path '*brochure*' -print -quit)" ]; then
+              echo "::error::missing output: $f"
+              status=1
+            fi
+          done
+          exit $status
