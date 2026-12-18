@@ -4,6 +4,9 @@
 name: collection-main
 
 on:
+  # Temporary: one run on the PR, removed before merge.
+  pull_request:
+    paths: [.github/workflows/collection-main.yml]
   workflow_dispatch:
   schedule:
     - cron: "0 3 * * *"
