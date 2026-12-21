@@ -1,0 +1,88 @@
+name: collection-smoke
+
+# Builds the bilingual SI Brochure collection (XML, presentation XML, HTML)
+# unmodified and fails if an expected output is missing, so a change in the
+# HTML engine or in collection handling that breaks this repo is noticed.
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  collection:
+    runs-on: ubuntu-latest
+    container:
+      image: metanorma/metanorma:latest
+    env:
+      COLLECTION_DIR: sources/si-brochure/3.01
+      OUTPUT_DIR: sources/si-brochure/3.01/brochure
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Setup Flavor
+        uses: actions-mn/setup-flavors@main
+        with:
+          extra-flavors:
+          github-packages-token: ${{ secrets.METANORMA_CI_PAT_TOKEN }}
+          use-bundler: true
+
+      - name: Build bilingual collection
+        run: bundle exec metanorma collection --agree-to-terms sources/si-brochure/3.01/collection.yml
+
+      - name: Assert expected collection outputs exist
+        shell: bash
+        run: |
+          # Asserts: si-brochure-{en,fr}.xml, .presentation.xml and .html,
+          # plus a collection index (collection.html or index.html).
+          status=0
+          if [ ! -d "$OUTPUT_DIR" ]; then
+            echo "::error::Output folder $OUTPUT_DIR was not created"
+            exit 1
+          fi
+          for lang in en fr; do
+            for ext in xml presentation.xml html; do
+              name="si-brochure-${lang}.${ext}"
+              if [ -z "$(find "$OUTPUT_DIR" -type f -name "$name" -size +0 | head -n 1)" ]; then
+                echo "::error::Missing or empty expected output: $name under $OUTPUT_DIR"
+                status=1
+              else
+                echo "found $name"
+              fi
+            done
+          done
+          if [ -z "$(find "$OUTPUT_DIR" -type f \( -name collection.html -o -name index.html \) -size +0 | head -n 1)" ]; then
+            echo "::error::Missing collection index (collection.html or index.html) under $OUTPUT_DIR"
+            status=1
+          fi
+          exit $status
+
+      - name: Assert en and fr HTML carry their lang attribute
+        shell: bash
+        run: |
+          status=0
+          for lang in en fr; do
+            file="$(find "$OUTPUT_DIR" -type f -name "si-brochure-${lang}.html" | head -n 1)"
+            if [ -z "$file" ]; then
+              echo "::error::si-brochure-${lang}.html not found"
+              status=1
+            elif ! grep -Eq "<html[^>]*[[:space:]]lang=[\"']${lang}[\"']" "$file"; then
+              echo "::error::$file has no lang=\"${lang}\" attribute on <html>"
+              status=1
+            else
+              echo "$file: lang=\"${lang}\" ok"
+            fi
+          done
+          exit $status
