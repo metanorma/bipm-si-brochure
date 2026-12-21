@@ -227,6 +227,29 @@ $ bundle exec metanorma sources/si-brochure/3.01/si-brochure-en.adoc
 $ bundle exec metanorma collection --agree-to-terms sources/si-brochure/3.01/collection.yml
 ----
 
+=== Regression check
+
+The `collection-smoke` workflow (`.github/workflows/collection-smoke.yml`) runs
+on every pull request, on demand and weekly. It builds the bilingual
+collection with HTML output, to catch breakage from changes to the Metanorma
+HTML engine or collection handling:
+
+[source,sh]
+----
+$ bundle exec metanorma collection --agree-to-terms sources/si-brochure/3.01/collection.yml
+----
+
+The build fails if any of these outputs is missing under
+`sources/si-brochure/3.01/brochure/`:
+
+* `si-brochure-en.xml` and `si-brochure-fr.xml`
+* `si-brochure-en.presentation.xml` and `si-brochure-fr.presentation.xml`
+* `si-brochure-en.html` and `si-brochure-fr.html`
+* the collection index (`collection.html` or `index.html`)
+
+It also fails if the English and French HTML lack `lang="en"` and
+`lang="fr"` respectively on the `<html>` element.
+
 === Individual MEP documents
 
 To compile individual MEP documents (specify the year):
