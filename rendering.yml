@@ -1,0 +1,50 @@
+# Model-driven collection/site configuration for the BIPM SI Brochure.
+schema_version: "1"
+
+sources:
+  - name: bipm-documents
+    adapter: manifest
+    root: "."
+    options:
+      manifest: metanorma.yml
+
+collection: si-brochure
+edition: "9"
+
+views:
+  - name: si-brochure-documents
+    description: Documents in the BIPM SI Brochure 3.01 collection
+    query:
+      kind: document
+      predicates:
+        - field: metadata.legacy_manifest
+          operator: eq
+          value: sources/si-brochure/3.01/collection.yml
+  - name: all-documents
+    description: All documents listed by metanorma.yml
+    query:
+      kind: document
+
+layouts:
+  - name: site-routes
+    strategy: one-entry-per-route
+    path_template: "{slug}.html"
+
+profiles:
+  - name: bipm-site
+    kind: site
+    version: "1"
+
+outputs:
+  - name: si-brochure-site
+    kind: site-spa
+    view: si-brochure-documents
+    layout: site-routes
+    profile: bipm-site
+    destination: _site
+  - name: documents-site
+    kind: site-spa
+    view: all-documents
+    layout: site-routes
+    profile: bipm-site
+    destination: _site-all
