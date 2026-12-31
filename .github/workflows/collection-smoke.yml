@@ -33,7 +33,7 @@ jobs:
           submodules: true
 
       - name: Setup Flavor
-        uses: actions-mn/setup-flavors@main
+        uses: actions-mn/setup-flavors@v1
         with:
           extra-flavors:
           github-packages-token: ${{ secrets.METANORMA_CI_PAT_TOKEN }}
