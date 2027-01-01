@@ -1,0 +1,8 @@
+# CI-only Gemfile: builds the SI Brochure collection against the main branches
+# of metanorma, metanorma-bipm and metanorma-cli (see
+# .github/workflows/collection-main.yml). Not used for regular builds.
+source "https://rubygems.org"
+
+gem "metanorma", github: "metanorma/metanorma", branch: "main"
+gem "metanorma-bipm", github: "metanorma/metanorma-bipm", branch: "main"
+gem "metanorma-cli", github: "metanorma/metanorma-cli", branch: "main"
